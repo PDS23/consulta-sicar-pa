@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security issue / Problema de segurança
+    url: https://github.com/PDS23/consulta-sicar-pa/blob/main/SECURITY.md
+    about: Please don't open a public issue for leaked credentials or vulnerabilities. / Não abra issue pública para credenciais vazadas ou vulnerabilidades.

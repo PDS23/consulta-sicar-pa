@@ -8,3 +8,6 @@ Geometrias_Baixadas/
 .DS_Store
 .venv/
 venv/
+.env
+.coverage
+htmlcov/

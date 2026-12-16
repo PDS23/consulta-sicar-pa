@@ -1,5 +1,11 @@
 🇺🇸 [Read in English](README.md)
 
+[![CI](https://github.com/PDS23/consulta-sicar-pa/actions/workflows/ci.yml/badge.svg)](https://github.com/PDS23/consulta-sicar-pa/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/built%20with-Streamlit-FF4B4B)](https://streamlit.io/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/PDS23/consulta-sicar-pa)
+
 # Consulta de Compliance SICAR-PA
 
 Um app Streamlit que consulta a **API pública oficial por trás do portal
@@ -101,26 +107,41 @@ due diligence realmente exige.
 ## Estrutura do projeto
 
 ```
-car_pa/
-├── app.py              # UI Streamlit (entry point fino)
+consulta-sicar-pa/
+├── app.py                 # UI Streamlit (entry point fino)
 ├── sicar_pa/
-│   ├── config.py        # endpoints, token padrão, tabelas de campos
-│   ├── parsing.py        # helpers puros: acesso seguro a dict, normalização de CPF/CNPJ
+│   ├── config.py          # endpoints e tabelas de campos (sem credenciais)
+│   ├── parsing.py         # helpers puros: acesso seguro a dict, normalização de CPF/CNPJ
 │   ├── client.py          # chamadas de busca + compliance na API
 │   ├── batch.py           # processamento em lote de planilha
 │   └── downloads.py       # download de shapefile/PDF + empacotamento em zip
-├── docs/api_reference.md # referência de endpoints reverso-engenheirada
+├── docs/api_reference.md  # referência de endpoints reverso-engenheirada
 ├── tests/                 # testes unitários (pytest)
+├── .devcontainer/         # ambiente pronto para GitHub Codespaces / Dev Container
+├── .github/               # CI, Dependabot, templates de issue e PR
+├── .streamlit/config.toml # configurações do Streamlit (telemetria desligada)
 ├── requirements.txt
 └── requirements-dev.txt
 ```
 
 ## Rodando o projeto
 
+Requer Python 3.11+.
+
 ```bash
+git clone https://github.com/PDS23/consulta-sicar-pa.git
+cd consulta-sicar-pa
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 streamlit run app.py
 ```
+
+O app abre em <http://localhost:8501>.
+
+**Sem ambiente local?** Clique em *Open in GitHub Codespaces* acima: o
+[`.devcontainer`](.devcontainer/devcontainer.json) instala as dependências
+e inicia o app automaticamente.
 
 ### Rodando os testes
 
@@ -142,3 +163,21 @@ pytest
 Essa mesma lógica de consulta está em uso interno ativo; este repositório é
 uma implementação de referência com a credencial removida, para que
 qualquer pessoa possa reproduzir a abordagem contra sua própria sessão.
+
+## Contribuindo
+
+Relatos de bug, ideias e pull requests são bem-vindos — veja o
+[CONTRIBUTING.md](CONTRIBUTING.md). Nunca inclua tokens, cookies ou
+CPF/CNPJ reais de terceiros em issues, testes ou commits; veja o
+[SECURITY.md](SECURITY.md).
+
+## Aviso
+
+Este é um projeto independente. Ele **não é afiliado, endossado nem
+mantido pela SEMAS-PA** ou qualquer órgão público. A API do portal oficial
+pode mudar sem aviso; confira os resultados no portal antes de usá-los em
+qualquer decisão legal ou contratual.
+
+## Licença
+
+[MIT](LICENSE)

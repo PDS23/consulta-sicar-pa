@@ -1,5 +1,11 @@
 🇧🇷 [Leia em português](README.pt-BR.md)
 
+[![CI](https://github.com/PDS23/consulta-sicar-pa/actions/workflows/ci.yml/badge.svg)](https://github.com/PDS23/consulta-sicar-pa/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/built%20with-Streamlit-FF4B4B)](https://streamlit.io/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/PDS23/consulta-sicar-pa)
+
 # SICAR-PA Compliance Lookup
 
 A Streamlit app that queries the **official public API behind the SICAR-PA
@@ -100,26 +106,41 @@ due-diligence work requires.
 ## Project structure
 
 ```
-car_pa/
-├── app.py              # Streamlit UI (thin entry point)
+consulta-sicar-pa/
+├── app.py                 # Streamlit UI (thin entry point)
 ├── sicar_pa/
-│   ├── config.py        # endpoints, default token, field tables
-│   ├── parsing.py        # pure helpers: safe dict access, CPF/CNPJ normalization
+│   ├── config.py          # endpoints and field tables (no credentials)
+│   ├── parsing.py         # pure helpers: safe dict access, CPF/CNPJ normalization
 │   ├── client.py          # search + compliance API calls
 │   ├── batch.py           # spreadsheet batch processing
 │   └── downloads.py       # shapefile / PDF download + zip packaging
-├── docs/api_reference.md # reverse-engineered endpoint reference
+├── docs/api_reference.md  # reverse-engineered endpoint reference
 ├── tests/                 # unit tests (pytest)
+├── .devcontainer/         # ready-to-run GitHub Codespaces / Dev Container
+├── .github/               # CI workflow, Dependabot, issue and PR templates
+├── .streamlit/config.toml # Streamlit settings (telemetry off)
 ├── requirements.txt
 └── requirements-dev.txt
 ```
 
 ## Running it
 
+Requires Python 3.11+.
+
 ```bash
+git clone https://github.com/PDS23/consulta-sicar-pa.git
+cd consulta-sicar-pa
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 streamlit run app.py
 ```
+
+The app opens at <http://localhost:8501>.
+
+**No local setup?** Click *Open in GitHub Codespaces* above: the
+[`.devcontainer`](.devcontainer/devcontainer.json) installs the dependencies
+and starts the app automatically.
 
 ### Running the tests
 
@@ -140,3 +161,21 @@ pytest
 This same lookup logic is in active internal use; this repository is a
 reference implementation with the credential stripped out so anyone can
 reproduce the approach against their own session.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome — see
+[CONTRIBUTING.md](CONTRIBUTING.md). Never include real tokens, cookies or
+third-party CPF/CNPJ data in issues, tests or commits; see
+[SECURITY.md](SECURITY.md).
+
+## Disclaimer
+
+This is an independent project. It is **not affiliated with, endorsed by,
+or maintained by SEMAS-PA** or any government body. The official portal's
+API may change without notice; results should be checked against the
+portal before being used in any legal or contractual decision.
+
+## License
+
+[MIT](LICENSE)
