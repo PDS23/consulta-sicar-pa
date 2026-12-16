@@ -1,0 +1,37 @@
+name: Bug report / Relatar bug
+description: Something isn't working as expected / Algo não funciona como esperado
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste a real Bearer token, `__cf_bm` cookie or a third party's CPF/CNPJ here.**
+        **Nunca cole aqui um token Bearer, cookie `__cf_bm` ou CPF/CNPJ real de terceiros.**
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where did it happen? / Onde aconteceu?
+      options:
+        - Quick lookup / Consulta rápida
+        - Batch mode / Processamento em lote
+        - Shapefile / PDF download
+        - Other / Outro
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / O que aconteceu?
+      description: Steps to reproduce, expected vs. actual result. / Passos para reproduzir, resultado esperado e obtido.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message or traceback / Mensagem de erro
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: Environment / Ambiente
+      placeholder: "Windows 11, Python 3.12, Streamlit 1.40"
