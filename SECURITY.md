@@ -21,8 +21,20 @@ CPF/CNPJ values are personal data under Brazil's LGPD. Do not include real
 third-party values in issues, tests, fixtures or screenshots — use
 fictitious ones.
 
+The optional WMS complement can return holder names and CPF/CNPJ from SEMAS-PA's
+public service. This project only facilitates that access and is not
+responsible for how it is used; query one property at a time, for a legitimate
+purpose, and never commit or publish what it returns. Exported GeoJSON omits
+personal data.
+
 CPF/CNPJ são dados pessoais pela LGPD. Use apenas valores fictícios em
 issues, testes e capturas de tela.
+
+O complemento WMS opcional pode retornar nome e CPF/CNPJ de titulares do serviço
+público da SEMAS-PA. O projeto apenas facilita esse acesso e não se
+responsabiliza pelo uso; consulte um imóvel por vez, com finalidade legítima, e
+nunca versione ou publique o que ele retornar. O GeoJSON exportado não contém
+dados pessoais.
 
 ## Reporting a vulnerability / Reportando uma vulnerabilidade
 

@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from sicar_pa.batch import processar_lote_planilha
-from sicar_pa.config import BLOCOS_CAMPOS, DEFAULT_TOKEN, DEFAULT_URL, MAPA_PAYLOAD_PARAMETROS
+from sicar_pa.config import BLOCOS_CAMPOS, CAMPOS_WMS, DEFAULT_TOKEN, DEFAULT_URL, MAPA_PAYLOAD_PARAMETROS
 from sicar_pa.client import buscar_sicar_completo
 from sicar_pa.downloads import (
     baixar_camada_shapefile,
@@ -13,6 +13,8 @@ from sicar_pa.downloads import (
     gerar_zip_shapefiles_lote,
     obter_urls_shapefile,
 )
+from sicar_pa.wms import AVISO_USO
+from sicar_pa.wms_ui import renderizar_wms
 
 st.set_page_config(page_title="Consulta SICAR Pará", layout="wide")
 st.title("Sistema de Consulta Automática e Compliance - SICAR Pará")
@@ -33,6 +35,12 @@ if "processed" not in st.session_state:
 if "resultados_rapida" not in st.session_state:
     st.session_state.resultados_rapida = None
     st.session_state.shapes_cache = {}
+
+# Consulta só pelo WMS (sem token) e cache das consultas ao WMS: pelo mesmo motivo
+# acima, um rerun não pode apagar o que acabou de ser buscado.
+if "wms_solo" not in st.session_state:
+    st.session_state.wms_solo = None
+    st.session_state.wms_cache = {}
 
 # Configura o estado inicial de todos os checkboxes para "False" se ainda não existirem
 for bloco, campos in BLOCOS_CAMPOS.items():
@@ -61,6 +69,12 @@ with st.sidebar.expander("API e Cookies", expanded=True):
     active_url = st.text_input("URL Busca", value=DEFAULT_URL).strip()
     active_cookie = st.text_input("Cookie (__cf_bm) para Download", value="", type="password").strip()
 
+with st.sidebar.expander("WMS (sem token) e dados pessoais"):
+    st.caption(
+        "Além da API, o app consulta o WMS público do SICAR-PA, que não exige token: "
+        "titular(es), datas e áreas por tema. " + AVISO_USO
+    )
+
 tab_rapida, tab_lote = st.tabs(["Consulta Rápida", "Processamento em Lote"])
 
 # ==========================================
@@ -71,10 +85,22 @@ with tab_rapida:
     var_payload = MAPA_PAYLOAD_PARAMETROS[c1.selectbox("Buscar por:", list(MAPA_PAYLOAD_PARAMETROS.keys()))]
     valor_busca = c2.text_input("Valor:")
 
-    if st.button("Consultar SICAR", type="primary"):
+    b1, b2, _ = st.columns([1, 2, 3])
+    consultar = b1.button("Consultar SICAR", type="primary")
+    # Sem token só dá para consultar pelo código do CAR, e só no WMS.
+    so_wms = b2.button("Consultar só no WMS (sem token)") if var_payload == "codigoCar" else False
+
+    if consultar:
         with st.spinner("Buscando dados e compliance do imóvel..."):
             st.session_state.resultados_rapida = buscar_sicar_completo(var_payload, valor_busca, active_token, active_url)
         st.session_state.shapes_cache = {}
+        st.session_state.wms_cache = {}
+        st.session_state.wms_solo = None
+    elif so_wms:
+        st.session_state.resultados_rapida = None
+        st.session_state.shapes_cache = {}
+        st.session_state.wms_cache = {}
+        st.session_state.wms_solo = valor_busca
 
     # Fora do bloco do botão: assim os resultados sobrevivem ao rerun disparado
     # pelos botões de download abaixo, em vez de sumir da tela a cada clique.
@@ -130,6 +156,16 @@ with tab_rapida:
                 else:
                     st.caption("Demonstrativo não disponível para este imóvel.")
 
+                st.divider()
+                renderizar_wms(reg.get("codigoCAR"), reg, chave=f"api_{i}")
+
+    if st.session_state.wms_solo:
+        st.info(
+            "Consulta só no WMS: sem token não há compliance (restrições, desmatamento, passivos), "
+            "shapefiles oficiais nem Demonstrativo."
+        )
+        renderizar_wms(st.session_state.wms_solo, None, chave="solo", auto=True)
+
 # ==========================================
 # ABA 2: LOTE E COMPLIANCE
 # ==========================================
@@ -154,6 +190,15 @@ with tab_lote:
                 for k, nome in campos.items():
                     if st.checkbox(nome, key=k):
                         campos_selecionados_finais.append(k)
+
+        if any(c in CAMPOS_WMS for c in campos_selecionados_finais):
+            st.info(
+                "O WMS leva de 3 a 10 s por imóvel e é um serviço público compartilhado: prefira lotes "
+                "moderados. A situação do CAR no WMS pode estar defasada (suspensos aparecem como ativos). "
+                + AVISO_USO
+            )
+            if not active_token and var_lote != "codigoCar":
+                st.warning("Sem token, o lote só funciona buscando por Codigo do CAR.")
 
         st.markdown("### Downloads de Arquivos em Lote")
         col_chk1, col_chk2 = st.columns(2)

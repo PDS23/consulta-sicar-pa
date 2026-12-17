@@ -104,6 +104,28 @@ pela interface. Trate de acordo: não compartilhe seu token, e não faça
 consultas em lote sobre dados de terceiros além do que seu trabalho de
 due diligence realmente exige.
 
+## Complemento WMS (sem token)
+
+Além da API com token, o app consulta o **WMS público** da SEMAS-PA para um
+código de CAR, sem login:
+
+* titular(es), situação, tipo, município e data do protocolo;
+* áreas por tema (consolidada, servidão, reserva legal proposta, vegetação
+  nativa, APP art. 61-A, lagos/lagoas), comparadas com a API quando há token;
+* geometrias em GeoJSON (sem dados pessoais).
+
+Use **"Consultar só no WMS (sem token)"** na aba rápida, ou marque os campos WMS
+no lote (funcionam sem token na busca por código do CAR). **Não substitui** a
+API: não há APP total, balanço de reserva legal, Demonstrativo nem dados de
+compliance, e a situação no WMS pode estar defasada em relação ao portal.
+Detalhes, achados e validação em [docs/wms_reference.md](docs/wms_reference.md).
+
+> **Dados pessoais e responsabilidade.** Nome e CPF/CNPJ de titulares são dados
+> pessoais (LGPD). Este projeto apenas facilita o acesso a dados que o próprio
+> serviço público da SEMAS-PA já disponibiliza, sem alterá-los. **Os autores não
+> se responsabilizam pelo uso que cada pessoa fizer.** Consulte um imóvel por
+> vez e apenas com finalidade legítima.
+
 ## Estrutura do projeto
 
 ```
@@ -113,9 +135,12 @@ consulta-sicar-pa/
 │   ├── config.py          # endpoints e tabelas de campos (sem credenciais)
 │   ├── parsing.py         # helpers puros: acesso seguro a dict, normalização de CPF/CNPJ
 │   ├── client.py          # chamadas de busca + compliance na API
+│   ├── wms.py             # cliente do WMS público (sem token): titulares, temas, geometria
+│   ├── wms_ui.py          # bloco Streamlit do complemento WMS
 │   ├── batch.py           # processamento em lote de planilha
 │   └── downloads.py       # download de shapefile/PDF + empacotamento em zip
 ├── docs/api_reference.md  # referência de endpoints reverso-engenheirada
+├── docs/wms_reference.md  # achados, limites e validação do WMS
 ├── tests/                 # testes unitários (pytest)
 ├── .devcontainer/         # ambiente pronto para GitHub Codespaces / Dev Container
 ├── .github/               # CI, Dependabot, templates de issue e PR

@@ -103,6 +103,29 @@ property at a time through the UI. Treat it accordingly: don't share your
 token, and don't batch-query third parties' data beyond what your actual
 due-diligence work requires.
 
+## WMS complement (no token)
+
+Besides the token-based API, the app can query SEMAS-PA's **public WMS** for a
+single CAR code, with no login:
+
+* holder(s), situation, type, municipality and protocol date;
+* areas by theme (consolidated, easement, proposed legal reserve, native
+  vegetation, APP art. 61-A, lakes/ponds), compared with the API when a token is
+  present;
+* geometries as GeoJSON (without personal data).
+
+Use **"Consultar só no WMS (sem token)"** in the quick tab, or select the WMS
+fields in batch mode (they work without a token when searching by CAR code). It
+does **not** replace the API: there is no total APP, legal-reserve balance,
+Demonstrativo or compliance data, and the WMS status can lag the portal. Details,
+findings and validation in [docs/wms_reference.md](docs/wms_reference.md).
+
+> **Personal data and responsibility.** Holder names and CPF/CNPJ are personal
+> data (LGPD). This project only facilitates access to data that SEMAS-PA's own
+> public service already exposes; it does not alter it. **The authors are not
+> responsible for how anyone uses it.** Query one property at a time and only for
+> a legitimate purpose.
+
 ## Project structure
 
 ```
@@ -112,9 +135,12 @@ consulta-sicar-pa/
 │   ├── config.py          # endpoints and field tables (no credentials)
 │   ├── parsing.py         # pure helpers: safe dict access, CPF/CNPJ normalization
 │   ├── client.py          # search + compliance API calls
+│   ├── wms.py             # public WMS client (no token): holders, themes, geometry
+│   ├── wms_ui.py          # Streamlit block for the WMS complement
 │   ├── batch.py           # spreadsheet batch processing
 │   └── downloads.py       # shapefile / PDF download + zip packaging
 ├── docs/api_reference.md  # reverse-engineered endpoint reference
+├── docs/wms_reference.md  # WMS findings, limits and validation
 ├── tests/                 # unit tests (pytest)
 ├── .devcontainer/         # ready-to-run GitHub Codespaces / Dev Container
 ├── .github/               # CI workflow, Dependabot, issue and PR templates
