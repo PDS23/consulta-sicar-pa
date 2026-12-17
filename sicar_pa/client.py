@@ -10,7 +10,7 @@ from typing import Any
 import requests
 
 from .config import DEFAULT_URL, URL_COMPLIANCE
-from .parsing import g, normalizar_cpf_cnpj, safe_dict
+from .parsing import data_brasilia, g, normalizar_cpf_cnpj, numero_br, safe_dict
 
 
 def buscar_compliance_imovel(car_id: str, token: str) -> dict[str, Any]:
@@ -84,6 +84,25 @@ def buscar_compliance_imovel(car_id: str, token: str) -> dict[str, Any]:
         return {}
 
 
+def extrair_areas_camadas(versao_car: Any) -> dict[str, float]:
+    """Áreas (ha) por camada de `versaoDoCAR.geometrias.shapes` (vetorizadas e calculadas).
+
+    Inclui tanto polígonos desenhados (ex.: "Área Consolidada") quanto cálculos do motor
+    da SEMAS (ex.: "APP Total", "Balanço de Reserva Legal"). O nome da camada é a chave.
+    """
+    areas: dict[str, float] = {}
+    shapes = g(safe_dict(g(safe_dict(versao_car), "geometrias")), "shapes", [])
+    for shape in shapes if isinstance(shapes, list) else []:
+        for lista in ("camadasVetorizadas", "camadasCalculos"):
+            for camada in g(safe_dict(shape), lista, []) or []:
+                camada = safe_dict(camada)
+                nome = str(g(camada, "nome", "")).strip()
+                area = numero_br(g(camada, "area"))
+                if nome and area is not None and nome not in areas:
+                    areas[nome] = area
+    return areas
+
+
 def extrair_atributos_registro(item_json: Any, token: str | None = None) -> dict[str, Any]:
     """Achata um registro bruto da busca em um dict plano, incluindo compliance."""
     res: dict[str, Any] = {}
@@ -102,25 +121,34 @@ def extrair_atributos_registro(item_json: Any, token: str | None = None) -> dict
     res["nomeCondicaoFederal"] = g(cond, "nomeCondicaoFederal")
 
     res["codigoDoProtocolo"] = g(vcar, "codigoDoProtocolo")
+    # A data e o IBGE ficam dentro de versaoDoCAR (o `municipio` do topo é só o nome).
+    res["dataProtocolo"] = data_brasilia(g(vcar, "dataProtocolo"))
+    res["ibgecode"] = g(safe_dict(g(vcar, "municipio")), "ibgecode")
     res["versaoDoCAR"] = g(vcar, "versaoDoCAR")
     res["cpfProtocolante"] = g(vcar, "cpfProtocolante")
     res["reciboDaVersaoURL"] = g(vcar, "reciboDaVersaoURL")
     res["carId"] = g(item, "_id")
 
     infocar = safe_dict(g(vcar, "informacoesCar"))
-    tab_rep = g(
-        safe_dict(g(infocar, "dadosPropriedadePosse")).get("formularioDominioImovelRepresent", {}),
-        "tabelaImovelRepresentante",
-        [],
+    posse = safe_dict(g(infocar, "dadosPropriedadePosse"))
+    # A tabela fica direto em dadosPropriedadePosse; o caminho via
+    # formularioDominioImovelRepresent (usado antes) não existe nas respostas atuais.
+    tab_rep = g(posse, "tabelaImovelRepresentante") or g(
+        safe_dict(g(posse, "formularioDominioImovelRepresent")), "tabelaImovelRepresentante", []
     )
-    if isinstance(tab_rep, list) and tab_rep:
-        rep = safe_dict(tab_rep[0])
-        res["nomeProprietario"] = g(rep, "nome")
-        res["documentoProprietario"] = g(rep, "documento")
-        res["tipoDominio"] = g(rep, "tipo")
+    reps = [safe_dict(r) for r in tab_rep if isinstance(r, dict)] if isinstance(tab_rep, list) else []
+    res["proprietarios"] = [
+        {"nome": g(r, "nome"), "documento": g(r, "documento"), "tipo": g(r, "tipo")} for r in reps
+    ]
+    if reps:
+        res["nomeProprietario"] = g(reps[0], "nome")
+        res["documentoProprietario"] = g(reps[0], "documento")
+        res["tipoDominio"] = g(reps[0], "tipo")
     else:
         cpfs = g(vcar, "cpfProprietario", [])
         res["documentoProprietario"] = cpfs[0] if (isinstance(cpfs, list) and cpfs) else None
+
+    res["areas_camadas"] = extrair_areas_camadas(vcar)
 
     if res["carId"]:
         res.update(buscar_compliance_imovel(res["carId"], token))

@@ -57,6 +57,63 @@ BLOCOS_CAMPOS: dict[str, dict[str, str]] = {
     },
 }
 
+# --- WMS/GeoServer público do SICAR-PA (sem token) -------------------------
+# Ver docs/wms_reference.md. O servidor devolve 403 para clientes sem User-Agent.
+URL_WMS = "https://car.semas.pa.gov.br/site/geoserver/secar-pa/wms"
+WMS_USER_AGENT = "consulta-sicar-pa/1.0 (+https://github.com/PDS23/consulta-sicar-pa)"
+WMS_CAMADA_IMOVEL = "vw_imovel_base_referencia"  # polígono + status; filtrável por cod_imovel
+WMS_CAMADA_TITULARIDADE = "vw_imovel_geom_uni"  # titular(es), CPF/CNPJ, datas, município
+
+# Temas por imóvel validados contra a API autenticada (áreas idênticas, 6 casas).
+# `ref_api` = nome da camada correspondente em versaoDoCAR.geometrias da API.
+# Ficam de fora de propósito as camadas de rios (`curso_dagua_*`): não fecham
+# com a API e variam conforme a janela de consulta — ver docs/wms_reference.md.
+TEMAS_WMS: dict[str, dict[str, object]] = {
+    "area_consolidada": {
+        "camada": "area_consolidada",
+        "rotulo": "Área Consolidada",
+        "ref_api": ("Área Consolidada",),
+    },
+    "servidao_administrativa": {
+        "camada": "servidao_administrativa",
+        "rotulo": "Servidão Administrativa",
+        "ref_api": ("Área de Servidão Administrativa Total",),
+    },
+    "reserva_legal_proposta": {
+        "camada": "reserva_legal_proposta",
+        "rotulo": "Reserva Legal Proposta",
+        "ref_api": ("Área de Reserva Legal Total", "Reserva Legal Proposta"),
+    },
+    "vegetacao_nativa": {
+        "camada": "rel_tema_vegetacao_nativa",
+        "rotulo": "Remanescente de Vegetação Nativa",
+        "ref_api": ("Remanescente de Vegetação Nativa",),
+    },
+    "app_art_61a": {
+        "camada": "vw_app_61-a",
+        "rotulo": "APP do art. 61-A",
+        "ref_api": ("APP segundo art. 61-A da Lei 12.651 de 2012",),
+    },
+    "app_lagos_lagoas": {
+        "camada": "lago_lagoa_natural",
+        "rotulo": "APP de Lagos e Lagoas Naturais",
+        "ref_api": ("Área de Preservação Permanente de Lagos e Lagoas Naturais",),
+    },
+}
+
+# Campos do lote vindos do WMS (sem token). O prefixo `wms_` separa o que veio
+# da API autenticada do que veio do WMS, que pode divergir (ex.: status defasado).
+CAMPOS_WMS: dict[str, str] = {
+    "wms_situacao": "WMS: Situacao do CAR (pode estar defasada)",
+    "wms_dataProtocolo": "WMS: Data do Protocolo (Brasilia)",
+    "wms_titular": "WMS: Nome do(s) Titular(es)",
+    "wms_documento": "WMS: CPF/CNPJ do(s) Titular(es)",
+    "wms_tipo": "WMS: Tipo do Imovel (IRU/AST/PCT)",
+    **{f"wms_area_{chave}": f"WMS: {tema['rotulo']} (ha)" for chave, tema in TEMAS_WMS.items()},
+    "wms_observacao": "WMS: Observacoes (temas indisponiveis)",
+}
+BLOCOS_CAMPOS["WMS (sem token): Titularidade e Areas por Tema"] = CAMPOS_WMS
+
 # A API espera um nome de campo de payload diferente dependendo do modo de
 # busca escolhido — este mapa traduz a opção exibida na UI para esse campo.
 MAPA_PAYLOAD_PARAMETROS: dict[str, str] = {
